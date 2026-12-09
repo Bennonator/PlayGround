@@ -15,68 +15,252 @@
   <canvas id="gameCanvas" aria-label="Taktische Karte"></canvas>
   <div class="screen-fx" aria-hidden="true"></div>
 
-  <!-- START / BRIEFING -->
+  <!-- HAUPTMENÜ -->
   <section id="startScreen" class="screen start-screen">
-    <div class="start-top">
+    <canvas id="menuScene" class="menu-scene" aria-hidden="true"></canvas>
+    <div class="menu-scene-shade" aria-hidden="true"></div>
+    <div class="menu-vignette" aria-hidden="true"></div>
+    <div class="menu-scan" aria-hidden="true"></div>
+
+    <header class="menu-top">
       <div class="brand-mark"><span></span><span></span><span></span></div>
       <div class="brand-copy">
         <b>JOINT TACTICAL COMMAND</b>
         <small>FORWARD OPERATIONS GROUP // 7</small>
       </div>
-      <div class="start-status"><i></i> LIVE-FEED // SEKTOR 7</div>
+      <div class="menu-top-meta">
+        <span class="menu-live"><i></i> LIVE-FEED // SEKTOR 7</span>
+        <span id="menuClock" class="menu-clock">00:00:00</span>
+      </div>
+    </header>
+
+    <div id="viewMain" class="menu-view menu-view-main">
+      <nav class="menu-nav" aria-label="Hauptnavigation">
+        <div class="menu-nav-kicker">KOMMANDO // HAUPTMENÜ</div>
+        <button class="menu-nav-btn" type="button" data-menu-action="missions">
+          <span class="mnav-index">01</span>
+          <span class="mnav-copy"><b>EINSATZ STARTEN</b><small>Missionsauswahl &amp; Briefing</small></span>
+          <span class="mnav-arrow">›</span>
+        </button>
+        <button class="menu-nav-btn" type="button" data-menu-action="arsenal">
+          <span class="mnav-index">02</span>
+          <span class="mnav-copy"><b>ARSENAL</b><small>Einheiten-Lexikon &amp; Werte</small></span>
+          <span class="mnav-arrow">›</span>
+        </button>
+        <button class="menu-nav-btn" type="button" data-menu-action="settings">
+          <span class="mnav-index">03</span>
+          <span class="mnav-copy"><b>EINSTELLUNGEN</b><small>Audio, Touch &amp; Bildschirm</small></span>
+          <span class="mnav-arrow">›</span>
+        </button>
+        <button id="resumeBattleBtn" class="menu-nav-btn resume is-hidden" type="button" data-menu-action="resume">
+          <span class="mnav-index live">◉</span>
+          <span class="mnav-copy"><b>ZURÜCK INS GEFECHT</b><small>Laufenden Einsatz fortsetzen</small></span>
+          <span class="mnav-arrow">›</span>
+        </button>
+        <div class="menu-nav-foot">
+          <span><i></i> STAB VERBUNDEN</span>
+          <span>GRID 7-C</span>
+        </div>
+      </nav>
+
+      <main class="menu-hero">
+        <div class="menu-hero-copy">
+          <div class="menu-hero-kicker">TAKTISCHE KAMPF-SIMULATION // 1944</div>
+          <h1 class="menu-title">ASCHEN<span>FRONT</span></h1>
+          <div class="menu-rule"><span></span><b>OPERATIONSBEFEHL</b><span></span></div>
+          <p class="menu-hero-sub">Die Stadt ist gefallen. Halte die Linie, fordere Verstärkung an und brich den feindlichen Befehlsknoten – oder verteidige, was vom Sektor übrig ist.</p>
+        </div>
+
+        <div class="menu-status">
+          <article class="menu-status-card">
+            <span class="msc-label">AKTUELLE LAGE</span>
+            <b class="msc-value danger">KRITISCH</b>
+            <small>Feindliche Kräfte in allen Sektoren</small>
+            <div class="msc-bars"><i style="width:86%"></i><i style="width:64%"></i><i style="width:92%"></i></div>
+          </article>
+          <article class="menu-status-card">
+            <span class="msc-label">EINSATZGEBIET</span>
+            <b class="msc-value">SEKTOR 7</b>
+            <small>Industrievorstadt · 3 Zonen</small>
+            <div class="msc-mini-map" aria-hidden="true">
+              <svg viewBox="0 0 120 64"><path d="M0 44h120M52 0v64M86 0v64M0 20h52" fill="none" stroke="rgba(139,158,146,.24)" stroke-width="5"/><circle cx="32" cy="41" r="8" fill="none" stroke="#ff9b4a" stroke-dasharray="2 3"/><circle cx="61" cy="30" r="7" fill="none" stroke="rgba(105,220,255,.65)"/><circle cx="94" cy="18" r="7" fill="none" stroke="rgba(255,92,77,.75)"/></svg>
+            </div>
+          </article>
+          <article class="menu-status-card">
+            <span class="msc-label">BEREITSCHAFT</span>
+            <b class="msc-value good">3 EINSÄTZE</b>
+            <small>Arsenal &amp; Verstärkung online</small>
+            <div class="msc-ready"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          </article>
+        </div>
+
+        <div class="menu-hero-foot">
+          <span><i class="hint-dot"></i> TIPP: QUERFORMAT &amp; KOPFHÖRER EMPFOHLEN</span>
+          <span class="menu-build">BUILD 1.0 // ASCHENFRONT</span>
+        </div>
+      </main>
     </div>
 
-    <div class="start-main">
-      <div class="start-kicker">TAKTISCHE KAMPF-SIMULATION</div>
-      <h1>ASCHEN<span>FRONT</span></h1>
-      <div class="start-rule"><span></span><b>OPERATION</b><span></span></div>
-      <p class="start-sub">Die Stadt ist gefallen. Halte die Linie, fordere Verstärkung an und brich den feindlichen Befehlsknoten.</p>
-
-      <div class="start-briefing">
-        <div class="briefing-item">
-          <span class="bi-num">01</span>
-          <div><b>VORRÜCKEN</b><small>Sichere die Sektoren A, B und C stromaufwärts.</small></div>
+    <div id="viewMissions" class="menu-view menu-view-sub is-hidden">
+      <div class="view-head">
+        <button class="back-btn" type="button" data-menu-action="back"><span>‹</span> ZURÜCK</button>
+        <div class="view-title">
+          <span class="view-kicker">EINSATZPLANUNG // LAGEKARTE 1:25 000</span>
+          <h2>MISSIONS<span>AUSWAHL</span></h2>
         </div>
-        <div class="briefing-item">
-          <span class="bi-num">02</span>
-          <div><b>VERSTÄRKEN</b><small>Setze Kommandopunkte für Truppen am unteren Rand ein.</small></div>
-        </div>
-        <div class="briefing-item danger">
-          <span class="bi-num">03</span>
-          <div><b>ZERSTÖREN</b><small>Zerschlage das feindliche HQ im Nordosten.</small></div>
-        </div>
+        <div class="view-head-meta"><span>3 EINSÄTZE</span><span>SEKTOR 7 // OSTFRONT</span></div>
       </div>
-
-      <button id="startBtn" class="start-btn" type="button">
-        <span class="btn-glitch"></span>
-        <span class="btn-label">EINSATZ STARTEN</span>
-        <span class="btn-sub">TOUCH BEREIT &nbsp;·&nbsp; KOPFHÖRER EMPFOHLEN</span>
-      </button>
-
-      <div class="start-controls">
-        <div><i class="ico ico-drag"></i><b>1 FINGER</b><span>Kamera</span></div>
-        <div><i class="ico ico-pinch"></i><b>2 FINGER</b><span>Zoom</span></div>
-        <div><i class="ico ico-tap"></i><b>TIPPEN</b><span>Wählen / Bewegen</span></div>
-        <div><i class="ico ico-stick"></i><b>DIRECT CONTROL</b><span>Joystick + Feuer</span></div>
+      <div class="mission-layout">
+        <section class="tactical-map-wrap">
+          <div class="map-frame">
+            <canvas id="missionMap" aria-label="Taktische Einsatzkarte"></canvas>
+            <div class="map-grid" aria-hidden="true"></div>
+            <div class="map-topline"><span>LAGEKARTE // SEKTOR 7</span><span>GRID 7-C / 44-19</span></div>
+            <div id="missionMarkers" class="mission-markers"></div>
+            <div class="map-compass" aria-hidden="true"><b>N</b><i></i></div>
+            <div class="map-scale"><span>0</span><i></i><span>500 m</span></div>
+            <div class="map-corner tl"></div><div class="map-corner tr"></div><div class="map-corner bl"></div><div class="map-corner br"></div>
+          </div>
+          <div id="missionList" class="mission-list" aria-label="Missionen"></div>
+        </section>
+        <aside class="mission-brief">
+          <div class="brief-head">
+            <span id="briefCode">OP-01</span>
+            <span id="briefDiff" class="diff easy">LEICHT</span>
+          </div>
+          <h3 id="briefName">Vorstoß in die Ruinen</h3>
+          <p id="briefText">Zwei Infanterietrupps und ein Kampfpanzer stehen bereit.</p>
+          <div class="brief-meta">
+            <div><span>START-RESSOURCEN</span><b id="briefCp">340 CP</b></div>
+            <div><span>FEINDLICHE TRUPPEN</span><b id="briefEnemies">Infanterie · MG · Kampfpanzer</b></div>
+            <div><span>EIGENE KRÄFTE</span><b id="briefFriendlies">2× Infanterie · 1× Panzer</b></div>
+            <div><span>EINSATZZIEL</span><b id="briefObjective">Feindliches HQ zerstören</b></div>
+          </div>
+          <div class="brief-tip"><i></i><span id="briefTip">Deckung nutzen.</span></div>
+          <button id="launchMissionBtn" class="launch-btn" type="button">
+            <span class="launch-main">EINSATZ BEGINNEN</span>
+            <span class="launch-sub">MISSION LADEN &amp; STELLUNG BEZIEHEN</span>
+            <span class="launch-arrow">›</span>
+          </button>
+        </aside>
       </div>
     </div>
 
-    <div class="start-foot">
+    <div id="viewArsenal" class="menu-view menu-view-sub is-hidden">
+      <div class="view-head">
+        <button class="back-btn" type="button" data-menu-action="back"><span>‹</span> ZURÜCK</button>
+        <div class="view-title">
+          <span class="view-kicker">FELDHANDBUCH // EINHEITEN &amp; AUSRÜSTUNG</span>
+          <h2>ARSENAL<span>LEXIKON</span></h2>
+        </div>
+        <div class="view-head-meta"><span id="arsenalCount">4 EINTRÄGE</span><span>WERTE // LIVE-DATEN</span></div>
+      </div>
+      <div class="arsenal-tabs" role="tablist" aria-label="Arsenal-Kategorien">
+        <button class="arsenal-tab is-active" type="button" data-ars-cat="infantry" role="tab">INFANTERIE</button>
+        <button class="arsenal-tab" type="button" data-ars-cat="vehicles" role="tab">PANZER &amp; FAHRZEUGE</button>
+        <button class="arsenal-tab" type="button" data-ars-cat="equipment" role="tab">WAFFEN / DECKUNG</button>
+      </div>
+      <div class="arsenal-layout">
+        <div id="arsenalRoster" class="arsenal-roster" aria-label="Einheitenliste"></div>
+        <section class="arsenal-preview">
+          <div class="preview-topline"><span id="previewTag">EINHEITENVORSCHAU</span><span>TOP-DOWN // MASSSTAB 1:24</span></div>
+          <canvas id="arsenalCanvas" aria-label="Einheitenvorschau"></canvas>
+          <div class="preview-caption">
+            <span id="previewName">SCHÜTZENTRUPP</span>
+            <span id="previewHint">TURM DREHT · PANZERUNG FARBCODIERT</span>
+          </div>
+          <div class="preview-bracket tl"></div><div class="preview-bracket tr"></div><div class="preview-bracket bl"></div><div class="preview-bracket br"></div>
+        </section>
+        <aside id="arsenalStats" class="arsenal-stats" aria-label="Fahrzeug- und Einheitenwerte"></aside>
+      </div>
+    </div>
+
+    <div id="viewSettings" class="menu-view menu-view-sub is-hidden">
+      <div class="view-head">
+        <button class="back-btn" type="button" data-menu-action="back"><span>‹</span> ZURÜCK</button>
+        <div class="view-title">
+          <span class="view-kicker">SYSTEM // KOMMANDOSTAND</span>
+          <h2>EINSTELL<span>UNGEN</span></h2>
+        </div>
+        <div class="view-head-meta"><span>PROFIL: FELDHERR</span><span>LOKAL GESPEICHERT</span></div>
+      </div>
+      <div class="settings-layout">
+        <section class="settings-panel">
+          <div class="settings-group">
+            <div class="settings-group-head"><b>AUDIO</b><span>LAUTSTÄRKE &amp; SIGNALE</span></div>
+            <div class="setting-row">
+              <div class="setting-copy"><b>GESAMTLAUTSTÄRKE</b><span>Waffen, Funk und Umgebung</span></div>
+              <div class="range-wrap"><input id="setVolume" type="range" min="0" max="100" step="1" value="78" aria-label="Gesamtlautstärke"><output id="setVolumeOut">78 %</output></div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-copy"><b>AUDIO-KANAL</b><span>Stummschaltung für das gesamte Gefecht</span></div>
+              <button id="setAudioToggle" class="switch-btn is-on" type="button" role="switch" aria-checked="true"><span class="switch-track"><i></i></span><b>AKTIV</b></button>
+            </div>
+          </div>
+
+          <div class="settings-group">
+            <div class="settings-group-head"><b>TOUCHSTEUERUNG</b><span>KAMERA &amp; ZOOM</span></div>
+            <div class="setting-row">
+              <div class="setting-copy"><b>KAMERA-EMPFINDLICHKEIT</b><span>Geschwindigkeit beim Ziehen mit einem Finger</span></div>
+              <div class="range-wrap"><input id="setTouch" type="range" min="50" max="180" step="5" value="100" aria-label="Kamera-Empfindlichkeit"><output id="setTouchOut">1,0×</output></div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-copy"><b>ZOOM-EMPFINDLICHKEIT</b><span>Reaktion auf Pinch-Gesten und Mausrad</span></div>
+              <div class="range-wrap"><input id="setZoom" type="range" min="50" max="180" step="5" value="100" aria-label="Zoom-Empfindlichkeit"><output id="setZoomOut">1,0×</output></div>
+            </div>
+          </div>
+
+          <div class="settings-group">
+            <div class="settings-group-head"><b>BILDSCHIRM</b><span>KAMERA &amp; EFFEKTE</span></div>
+            <div class="setting-row">
+              <div class="setting-copy"><b>BILDSCHIRM-WACKELN</b><span>Explosionen und schwere Treffer</span></div>
+              <button id="setShakeToggle" class="switch-btn is-on" type="button" role="switch" aria-checked="true"><span class="switch-track"><i></i></span><b>AN</b></button>
+            </div>
+            <div class="setting-row">
+              <div class="setting-copy"><b>EINSTELLUNGEN ZURÜCKSETZEN</b><span>Alle Werte auf Standard zurücksetzen</span></div>
+              <button id="resetSettingsBtn" class="reset-btn" type="button">STANDARD</button>
+            </div>
+          </div>
+        </section>
+        <aside class="settings-side">
+          <div class="settings-side-card">
+            <span>TAKTISCHER HINWEIS</span>
+            <b>FÜR MOBILE GERÄTE</b>
+            <p>Die Kamera-Empfindlichkeit wirkt direkt auf Ein-Finger-Ziehen. Ein höherer Zoom-Wert beschleunigt Pinch-Gesten. Beide Werte werden sofort im laufenden Gefecht übernommen.</p>
+          </div>
+          <div class="settings-side-card status">
+            <div><span>AUDIO</span><b id="settingsAudioState">BEREIT</b></div>
+            <div><span>TOUCH</span><b id="settingsTouchState">1,0×</b></div>
+            <div><span>ZOOM</span><b id="settingsZoomState">1,0×</b></div>
+            <div><span>WACKELN</span><b id="settingsShakeState">AN</b></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <footer class="menu-foot">
       <span>LAGE: KRITISCH</span><span class="blink">●</span><span>VERBINDUNG: STABIL</span>
-      <span class="start-version">BUILD 0.7 // ASCHENFRONT</span>
-    </div>
+      <span class="menu-foot-mid">TAKTISCHE KAMPF-SIMULATION // ASCHENFRONT</span>
+      <span class="menu-build">BUILD 1.0 // SEKTOR 7</span>
+    </footer>
   </section>
 
   <!-- IN-GAME HUD -->
   <div id="hud" class="hud is-hidden">
     <header id="topBar" class="top-bar">
-      <div class="mission-block">
-        <div class="mission-eyebrow"><span class="pulse-dot"></span> OPERATION ASCHENFRONT</div>
-        <div class="mission-objective" id="missionObjective">FEINDLICHES HQ ZERSTÖREN</div>
-        <div class="sector-row" id="sectorRow">
-          <div class="sector-chip" data-sector="A"><b>A</b><span>NEUTRAL</span></div>
-          <div class="sector-chip" data-sector="B"><b>B</b><span>NEUTRAL</span></div>
-          <div class="sector-chip" data-sector="C"><b>C</b><span>NEUTRAL</span></div>
+      <div class="top-left">
+        <button id="menuBtn" class="menu-open-btn" type="button" aria-label="Hauptmenü öffnen">
+          <span class="mb-lines"><i></i><i></i><i></i></span>
+          <b>MENÜ</b>
+        </button>
+        <div class="mission-block">
+          <div class="mission-eyebrow"><span class="pulse-dot"></span> OPERATION ASCHENFRONT</div>
+          <div class="mission-objective" id="missionObjective">FEINDLICHES HQ ZERSTÖREN</div>
+          <div class="sector-row" id="sectorRow">
+            <div class="sector-chip" data-sector="A"><b>A</b><span>NEUTRAL</span></div>
+            <div class="sector-chip" data-sector="B"><b>B</b><span>NEUTRAL</span></div>
+            <div class="sector-chip" data-sector="C"><b>C</b><span>NEUTRAL</span></div>
+          </div>
         </div>
       </div>
       <div class="top-center">
@@ -188,6 +372,7 @@
       <p>Die Verbindung zum Feld bleibt bestehen.</p>
       <button id="resumeBtn" class="wide-btn" type="button"><span>WEITERKÄMPFEN</span></button>
       <button id="restartBtn" class="wide-btn ghost" type="button"><span>EINSATZ NEU STARTEN</span></button>
+      <button id="pauseMenuBtn" class="wide-btn ghost" type="button"><span>ZUM HAUPTMENÜ</span></button>
       <div class="modal-controls">
         <span><i>1F</i> Kamera ziehen</span><span><i>2F</i> Pinch-Zoom</span><span><i>TIPP</i> Auswählen / Bewegen</span>
       </div>
@@ -222,6 +407,7 @@
       <p id="endText">Der feindliche Befehlsknoten ist zerstört.</p>
       <div id="endStats" class="end-stats"></div>
       <button id="againBtn" class="wide-btn" type="button"><span>NEUER EINSATZ</span></button>
+      <button id="endMenuBtn" class="wide-btn ghost" type="button"><span>ZUM HAUPTMENÜ</span></button>
     </div>
   </section>
 
@@ -241,6 +427,7 @@
 <script src="js/units.js"></script>
 <script src="js/core.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/menu.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

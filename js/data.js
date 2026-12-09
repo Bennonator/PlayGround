@@ -16,6 +16,25 @@ const pick = arr => arr[(Math.random() * arr.length) | 0];
 const fmtTime = s => { s = Math.max(0, Math.floor(s)); return `${String((s / 60) | 0).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 const pad2 = n => String(n).padStart(2, '0');
 const easeOut = t => 1 - (1 - t) ** 3;
+
+/* ------------------------------- settings -------------------------------- */
+const DEFAULT_SETTINGS = {
+  volume: .78,
+  touchSensitivity: 1,
+  zoomSensitivity: 1,
+  screenShake: true,
+  muted: false
+};
+const SETTINGS = (() => {
+  try {
+    const raw = localStorage.getItem('aschenfront.settings.v1');
+    if (!raw) return { ...DEFAULT_SETTINGS };
+    return Object.assign({}, DEFAULT_SETTINGS, JSON.parse(raw));
+  } catch (e) { return { ...DEFAULT_SETTINGS }; }
+})();
+function saveSettings() {
+  try { localStorage.setItem('aschenfront.settings.v1', JSON.stringify(SETTINGS)); } catch (e) { /* private mode */ }
+}
 function mulberry32(a) {
   return function () {
     a |= 0; a = a + 0x6D2B79F5 | 0;
@@ -200,6 +219,188 @@ const STANCES = [
   { key: 'crouch', label: 'HOCKEN', speed: 0.72, accuracy: 1.07, cover: 0.1, height: 0.7 },
   { key: 'prone', label: 'LIEGEN', speed: 0.42, accuracy: 1.13, cover: 0.19, height: 0.42 }
 ];
+
+/* ------------------------------- missions -------------------------------- */
+const MISSIONS = [
+  {
+    id: 'm1', code: 'OP-01', name: 'Vorstoß in die Ruinen', short: 'RUINEN',
+    difficulty: 'LEICHT', difficultyClass: 'easy',
+    briefing: 'Zwei Infanterietrupps und ein Kampfpanzer stehen bereit. Stoßen Sie über die Hauptstraße nach Norden vor, sichern Sie Sektor A und brechen Sie den feindlichen Befehlsknoten im Nordosten.',
+    tip: 'Sandsäcke und Wracks unterbrechen die Sichtlinie. Lassen Sie die Infanterie vorrücken und den Panzer als Schild folgen.',
+    objectiveType: 'destroy', objectiveText: 'FEINDLICHES HQ ZERSTÖREN',
+    startCp: 340, maxCp: 620, playerHqHp: 3000, enemyHqHp: 2400,
+    waveBase: 52, waveMin: 34, waveDiv: 70, enemyCap: 21,
+    wavePattern: [
+      ['rifle', 'at'], ['rifle', 'mg', 'ifv'], ['rifle', 'at', 'tank'], ['mg', 'rifle', 'ifv']
+    ],
+    mapTarget: { x: 835, y: 1025 },
+    enemyLabel: 'Infanterie · MG-Trupps · Kampfpanzer',
+    friendlyLabel: '2× Infanterie · 1× Kampfpanzer',
+    playerUnits: [
+      { type: 'rifle', x: 520, y: 1790 },
+      { type: 'mg', x: 635, y: 1725 },
+      { type: 'tank', x: 430, y: 1590 }
+    ],
+    enemyUnits: [
+      { type: 'rifle', x: 762, y: 995, guardSector: 'A' },
+      { type: 'mg', x: 900, y: 1055, guardSector: 'A' },
+      { type: 'at', x: 1490, y: 920, guardSector: 'B' },
+      { type: 'rifle', x: 1435, y: 1060, guardSector: 'B' },
+      { type: 'at', x: 2160, y: 748, guardSector: 'C' },
+      { type: 'rifle', x: 2285, y: 890, guardSector: 'C' },
+      { type: 'rifle', x: 2540, y: 500, guardSector: 'HQ' },
+      { type: 'tank', x: 2465, y: 585, guardSector: 'HQ', aiPassive: true }
+    ]
+  },
+  {
+    id: 'm2', code: 'OP-02', name: 'Hinterhalt an der Kreuzung', short: 'KREUZUNG',
+    difficulty: 'MITTEL', difficultyClass: 'medium',
+    briefing: 'Der Feind hat die Kreuzung B mit Schützen, MG-Nestern und einem Schützenpanzer abgeriegelt. Nutzen Sie die Seitenstraßen, zerschlagen Sie den Hinterhalt und nehmen Sie den Verkehrsknoten.',
+    tip: 'Der SPZ ist schnell, aber an den Flanken verwundbar. Panzerjäger aus der zweiten Reihe feuern, sobald die Sichtlinie frei ist.',
+    objectiveType: 'destroy', objectiveText: 'KREUZUNG B SICHERN · HQ ZERSTÖREN',
+    startCp: 290, maxCp: 650, playerHqHp: 2800, enemyHqHp: 2700,
+    waveBase: 44, waveMin: 29, waveDiv: 62, enemyCap: 23,
+    wavePattern: [
+      ['rifle', 'at', 'ifv'], ['mg', 'rifle', 'ifv'], ['at', 'tank', 'rifle'], ['rifle', 'mg', 'at']
+    ],
+    mapTarget: { x: 1515, y: 1005 },
+    enemyLabel: 'Schützen · MG · Panzerjäger · SPZ · Kampfpanzer',
+    friendlyLabel: 'Schützen · Panzerjäger · SPZ · Späher',
+    playerUnits: [
+      { type: 'rifle', x: 540, y: 1800 },
+      { type: 'at', x: 655, y: 1730 },
+      { type: 'ifv', x: 430, y: 1610 },
+      { type: 'scout', x: 350, y: 1740 }
+    ],
+    enemyUnits: [
+      { type: 'rifle', x: 762, y: 995, guardSector: 'A' },
+      { type: 'mg', x: 900, y: 1055, guardSector: 'A' },
+      { type: 'rifle', x: 1435, y: 1060, guardSector: 'B' },
+      { type: 'mg', x: 1500, y: 930, guardSector: 'B' },
+      { type: 'at', x: 1490, y: 920, guardSector: 'B' },
+      { type: 'ifv', x: 1615, y: 1000, guardSector: 'B' },
+      { type: 'rifle', x: 1380, y: 1120, guardSector: 'B' },
+      { type: 'at', x: 2160, y: 748, guardSector: 'C' },
+      { type: 'rifle', x: 2285, y: 890, guardSector: 'C' },
+      { type: 'rifle', x: 2540, y: 500, guardSector: 'HQ' },
+      { type: 'tank', x: 2465, y: 585, guardSector: 'HQ', aiPassive: true }
+    ]
+  },
+  {
+    id: 'm3', code: 'OP-03', name: 'Verteidigung der Stellung', short: 'STELLUNG',
+    difficulty: 'HARDCORE', difficultyClass: 'hard',
+    briefing: 'Der Feind wirft alles auf die eigene Stellung am südlichen Stadtrand. Halten Sie das Hauptquartier sechs Minuten lang, während die Verstärkungswellen dichter werden. Ein Gegenstoß ist nicht möglich.',
+    tip: 'Ziehen Sie die Infanterie in die Sandsacklinie zurück. Der Panzer deckt die Straße, Panzerjäger bleiben in zweiter Reihe gegen Kettenfahrzeuge.',
+    objectiveType: 'survive', objectiveText: 'EIGENE STELLUNG 6:00 HALTEN', defendTime: 360,
+    startCp: 240, maxCp: 700, playerHqHp: 2400, enemyHqHp: 3200,
+    waveBase: 34, waveMin: 20, waveDiv: 48, enemyCap: 26,
+    wavePattern: [
+      ['rifle', 'mg', 'at'], ['rifle', 'ifv', 'at'], ['tank', 'rifle', 'at'], ['ifv', 'mg', 'rifle'], ['tank', 'ifv', 'mg']
+    ],
+    mapTarget: { x: 620, y: 1620 },
+    enemyLabel: 'Infanterie · SPZ · Kampfpanzer · Panzerjäger',
+    friendlyLabel: '3× Infanterie · Panzerjäger · Kampfpanzer',
+    playerUnits: [
+      { type: 'rifle', x: 525, y: 1810 },
+      { type: 'rifle', x: 640, y: 1760 },
+      { type: 'mg', x: 690, y: 1830 },
+      { type: 'at', x: 445, y: 1690 },
+      { type: 'tank', x: 350, y: 1580 }
+    ],
+    enemyUnits: [
+      { type: 'rifle', x: 762, y: 995, guardSector: 'A' },
+      { type: 'mg', x: 900, y: 1055, guardSector: 'A' },
+      { type: 'at', x: 1490, y: 920, guardSector: 'B' },
+      { type: 'rifle', x: 1435, y: 1060, guardSector: 'B' },
+      { type: 'ifv', x: 2210, y: 760, guardSector: 'C' },
+      { type: 'rifle', x: 2285, y: 890, guardSector: 'C' },
+      { type: 'rifle', x: 2540, y: 500, guardSector: 'HQ' }
+    ]
+  }
+];
+const MISSION_BY_ID = Object.fromEntries(MISSIONS.map(m => [m.id, m]));
+
+/* -------------------------------- arsenal -------------------------------- */
+const ARSENAL_CATEGORIES = {
+  infantry: ['rifle', 'mg', 'at', 'scout'],
+  vehicles: ['ifv', 'tank'],
+  equipment: ['cannon', 'autocannon', 'grenade', 'medkit', 'sandbag', 'barrier', 'wreck', 'wall']
+};
+const ARSENAL_INFO = {
+  rifle: {
+    weapon: 'Sturmgewehr 7,62 mm', ammo: '160 Schuss', grenades: '2 × Splittergranate',
+    coverBonus: '+42 %', accuracy: '78 %', dps: '21,7', note: 'Ausgeglichener Trupp für den Häuserkampf. Vier Mann, hohe Feuerrate und gute Deckungsnutzung.'
+  },
+  mg: {
+    weapon: 'MG 42 · 7,92 mm', ammo: '600 Schuss', grenades: '1 × Rauchgranate',
+    coverBonus: '+42 %', accuracy: '57 %', dps: '35,4', note: 'Unterdrückungsfeuer mit hoher Kadenz. Gegen Fahrzeuge nur begrenzt wirksam, dafür tödlich gegen Infanterie im Offenen.'
+  },
+  at: {
+    weapon: 'Panzerabwehrrakete', ammo: '6 Raketen', grenades: '2 × Nebelgranate',
+    coverBonus: '+42 %', accuracy: '88 %', dps: '26,7', note: 'Spezialist gegen Kettenfahrzeuge. Lange Nachladezeit, dafür hoher Durchschlag und automatische Zielwahl gegen Panzer.'
+  },
+  scout: {
+    weapon: 'Karabiner · Aufklärung', ammo: '90 Schuss', grenades: '3 × Rauchgranate',
+    coverBonus: '+42 %', accuracy: '86 %', dps: '17,5', note: 'Schneller Spähtrupp mit weiter Sicht. Deckt Feindbewegungen auf und eignet sich zum Flankieren und Einnehmen von Sektoren.'
+  },
+  ifv: {
+    weapon: '20-mm-Maschinenkanone', ammo: '480 Schuss', grenades: '—',
+    coverBonus: 'Fahrzeugpanzerung', accuracy: '80 %', penetration: '48 mm',
+    armor: { front: 85, side: 42, rear: 24 },
+    modules: ['Ketten', 'Turm', 'Optik'],
+    note: 'Schneller Schützenpanzer mit Autokanone. Starke Front, empfindliche Seiten und ein verwundbarer Turm. Ketten können immobilisiert werden.'
+  },
+  tank: {
+    weapon: '105-mm-Kampfkanone', ammo: '34 Granaten', grenades: '—',
+    coverBonus: 'Fahrzeugpanzerung', accuracy: '93 %', penetration: '390 mm',
+    armor: { front: 320, side: 110, rear: 64 },
+    modules: ['Ketten', 'Turm', 'Optik', 'Munitionsbunker'],
+    note: 'Schwere Schockwaffe gegen Panzer und Stellungen. Die Front hält fast alles, Seite und Heck sind verwundbar. Kettenreffer stoppen das Fahrzeug.'
+  }
+};
+const ARSENAL_EQUIPMENT = {
+  cannon: {
+    label: '105-mm-Kampfkanone', category: 'WAFFE', icon: 'tank', preview: 'cannon',
+    stats: [['DURCHSCHLAG', '390 mm'], ['KALIBER', '105 mm'], ['FEUERRATE', '19,4 / min'], ['REICHWEITE', '510 m'], ['MUNITION', '34 Granaten']],
+    note: 'Hauptwaffe des Kampfpanzers. Wirkt gegen gepanzerte Ziele und zerstört Deckung mit Flächenschaden.'
+  },
+  autocannon: {
+    label: '20-mm-Maschinenkanone', category: 'WAFFE', icon: 'ifv', preview: 'autocannon',
+    stats: [['DURCHSCHLAG', '48 mm'], ['KALIBER', '20 mm'], ['FEUERRATE', '86 / min'], ['REICHWEITE', '405 m'], ['MUNITION', '480 Schuss']],
+    note: 'Schnellfeuerwaffe des Schützenpanzers. Unterdrückt Infanterie und beschädigt leichte Fahrzeuge.'
+  },
+  grenade: {
+    label: 'M24 Splittergranate', category: 'AUSRÜSTUNG', icon: 'grenade', preview: 'grenade',
+    stats: [['SPRENGKRAFT', '92'], ['RADIUS', '92 m'], ['WURFWEITE', '430 m'], ['ABKÜHLUNG', '13 s'], ['VORRAT', '2 pro Trupp']],
+    note: 'Zerstört Sandsäcke, Barrieren und Wracks. Nach dem Aktivieren Zielpunkt auf der Karte antippen.'
+  },
+  medkit: {
+    label: 'Verbandkasten', category: 'AUSRÜSTUNG', icon: 'medkit', preview: 'medkit',
+    stats: [['HEILUNG', '72 HP'], ['ABKÜHLUNG', '24 s'], ['NUTZUNG', 'Infanterie'], ['REICHWEITE', 'selbst'], ['VORRAT', '3 pro Trupp']],
+    note: 'Stabilisiert den ausgewählten Trupp. Nur für Infanterie verfügbar und nicht während des Feuerkampfs einsetzbar.'
+  },
+  sandbag: {
+    label: 'Sandsackstellung', category: 'DECKUNG', icon: 'sandbag', preview: 'sandbag',
+    stats: [['LEBENSPUNKTE', '130'], ['SCHUTZ', '42 %'], ['SICHTBLOCK', 'Nein'], ['ZERSTÖRBAR', 'Ja'], ['BONUS', 'Automatisch']],
+    note: 'Leichte Deckung gegen Handfeuerwaffen. Einheiten suchen sie automatisch auf, Granaten und Panzergranaten zerstören sie.'
+  },
+  barrier: {
+    label: 'Betonbarriere', category: 'DECKUNG', icon: 'barrier', preview: 'barrier',
+    stats: [['LEBENSPUNKTE', '260'], ['SCHUTZ', '58 %'], ['SICHTBLOCK', 'Ja'], ['ZERSTÖRBAR', 'Ja'], ['BONUS', 'Automatisch']],
+    note: 'Schwere Deckung, die auch Sichtlinien unterbricht. Gute Stellung gegen Straßenachsen und Fahrzeuge.'
+  },
+  wreck: {
+    label: 'Brennendes Wrack', category: 'DECKUNG', icon: 'wreck', preview: 'wreck',
+    stats: [['LEBENSPUNKTE', '190'], ['SCHUTZ', '54 %'], ['SICHTBLOCK', 'Ja'], ['ZERSTÖRBAR', 'Ja'], ['BONUS', 'Automatisch']],
+    note: 'Ausgebrannte Fahrzeuge bieten Schutz und blockieren Sicht. Sie können als Teil der Stadtkulisse nicht repariert werden.'
+  },
+  wall: {
+    label: 'Mauerrest', category: 'DECKUNG', icon: 'wall', preview: 'wall',
+    stats: [['LEBENSPUNKTE', '320'], ['SCHUTZ', '64 %'], ['SICHTBLOCK', 'Ja'], ['ZERSTÖRBAR', 'Ja'], ['BONUS', 'Automatisch']],
+    note: 'Stärkste verfügbare Deckung. Hält mehrere Treffer aus, bricht aber unter konzentriertem Beschuss zusammen.'
+  }
+};
+
 
 /* -------------------------------- geometry ------------------------------- */
 function pointInRect(x, y, r, pad = 0) {
