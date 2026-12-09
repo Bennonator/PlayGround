@@ -22,8 +22,32 @@ const units={inf:[
 ]};let activeTab='inf',activeUnit=0;
 function renderUnits(){let list=$('#unitList');list.innerHTML='';units[activeTab].forEach((u,i)=>{let b=document.createElement('button');b.className='unitCard'+(i===activeUnit?' active':'');b.innerHTML=`<span>${u.icon}</span><b>${u.name}</b>`;b.onclick=()=>{activeUnit=i;renderUnits()};list.appendChild(b)});let u=units[activeTab][activeUnit];$('#stats').innerHTML=`<h3>${u.name}</h3><div class="stat"><span>LEBENS PUNKTE</span><b>${u.hp}</b></div><div class="stat"><span>GESCHWINDIGKEIT</span><b>${u.spd} km/h</b></div><div class="stat"><span>SICHTWEITE</span><b>${u.sight} m</b></div><div class="stat"><span>BEWAFFNUNG</span><b>${u.weapon}</b></div><div class="stat"><span>MUNITION</span><b>${u.ammo}</b></div><div class="stat"><span>LEICHTE PANZERUNG</span><b>${u.armor}</b></div><div class="modules"><b>MODULSCHÄDEN</b><br>${u.mods}</div>`;drawUnit(u)}
 $$('.tab').forEach(t=>t.onclick=()=>{$$('.tab').forEach(x=>x.classList.remove('active'));t.classList.add('active');activeTab=t.dataset.tab;activeUnit=0;$('#armorZones').style.display=activeTab==='tank'?'flex':'none';renderUnits()});
-function drawUnit(u){const c=$('#unitCanvas'),g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.save();g.translate(260,210);g.rotate(-.12);g.fillStyle='#20231d';g.strokeStyle='#9a9b7d';g.lineWidth=3;if(activeTab==='tank'||activeTab==='vehicle'){g.fillStyle='#555843';g.strokeRect(-95,-28,190,56);g.fillRect(-70,-95,140,190);g.fillStyle='#686b50';g.beginPath();g.arc(0,0,58,0,7);g.fill();g.stroke();g.fillStyle='#3a3d31';g.beginPath();g.arc(0,0,38,0,7);g.fill();g.strokeStyle='#aaa98a';g.beginPath();g.moveTo(0,-35);g.lineTo(0,-155);g.lineWidth=12;g.stroke();g.fillStyle='#181a16';g.fillRect(-105,-70,16,140);g.fillRect(89,-70,16,140)}else{g.fillStyle='#5d6049';for(let i=-3;i<4;i++){g.beginPath();g.arc(i*32,0,18,0,7);g.fill();g.stroke()}g.fillStyle='#33362c';g.fillRect(-8,-65,16,130);g.strokeStyle='#aaa98a';g.beginPath();g.moveTo(0,0);g.lineTo(0,-130);g.stroke()}g.restore();g.strokeStyle='rgba(190,180,140,.3)';g.beginPath();g.arc(260,210,150,0,7);g.stroke();g.beginPath();g.moveTo(260,60);g.lineTo(260,360);g.moveTo(110,210);g.lineTo(410,210);g.stroke()}
+let arsenalAngle=0,arsenalDrag=false,arsenalLastX=0,previewTime=0;
+function resizePreviewCanvas(c){const rect=c.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,3);const w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));if(c.width!==w||c.height!==h){c.width=w;c.height=h}return dpr}
+function drawDetailedPreview(u,g,dpr,now=0){g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,g.canvas.clientWidth,g.canvas.clientHeight);const cx=g.canvas.clientWidth/2,cy=g.canvas.clientHeight/2;g.save();g.translate(cx,cy);g.scale(2.15,2.15);const fake={x:0,y:0,team:'player',type:activeTab==='inf'?'soldier':'tank',angle:arsenalAngle,bodyAngle:arsenalAngle,turretAngle:arsenalAngle,stance:'stehen',move:null,walkPhase:now*.004,trackPhase:now*.0008,recoil:0,muzzle:0,smoke:0};const old=ctx;window._previewContext=g;drawTankTo(g,fake);window._previewContext=old;g.restore();g.setTransform(dpr,0,0,dpr,0,0);g.strokeStyle='rgba(190,180,140,.3)';g.beginPath();g.arc(cx,cy,150*dpr/dpr,0,Math.PI*2);g.stroke();g.beginPath();g.moveTo(cx,cy-150);g.lineTo(cx,cy+150);g.moveTo(cx-150,cy);g.lineTo(cx+150,cy);g.stroke()}
+function drawUnit(u){const c=$('#unitCanvas'),dpr=resizePreviewCanvas(c),g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,c.clientWidth,c.clientHeight);g.fillStyle='#34392e';g.fillRect(0,0,c.clientWidth,c.clientHeight);g.save();g.translate(c.clientWidth/2,c.clientHeight/2);g.scale(activeTab==='tank'?2.25:2.8,activeTab==='tank'?2.25:2.8);const fake={x:0,y:0,team:'player',type:activeTab==='inf'?'soldier':'tank',angle:arsenalAngle,bodyAngle:arsenalAngle,turretAngle:arsenalAngle,stance:'stehen',move:null,walkPhase:0,trackPhase:0,recoil:0,muzzle:0,smoke:0};if(fake.type==='tank')drawTankTo(g,fake);else drawSoldierTo(g,fake);g.restore();g.setTransform(dpr,0,0,dpr,0,0);g.strokeStyle='rgba(190,180,140,.3)';g.beginPath();g.arc(c.clientWidth/2,c.clientHeight/2,150,0,Math.PI*2);g.stroke();g.beginPath();g.moveTo(c.clientWidth/2,60);g.lineTo(c.clientWidth/2,c.clientHeight-60);g.moveTo(c.clientWidth/2-150,c.clientHeight/2);g.lineTo(c.clientWidth/2+150,c.clientHeight/2);g.stroke()}
 renderUnits();
+const unitCanvas=$('#unitCanvas');
+unitCanvas.addEventListener('pointerdown',e=>{arsenalDrag=true;arsenalLastX=e.clientX;unitCanvas.setPointerCapture(e.pointerId)});
+unitCanvas.addEventListener('pointermove',e=>{if(!arsenalDrag)return;arsenalAngle+=(e.clientX-arsenalLastX)*.018;arsenalLastX=e.clientX;drawUnit(units[activeTab][activeUnit])});
+function endArsenalDrag(e){if(arsenalDrag)arsenalDrag=false}
+unitCanvas.addEventListener('pointerup',endArsenalDrag);unitCanvas.addEventListener('pointercancel',endArsenalDrag);
+
+function drawMenuScene(now){
+ const c=$('#menuCanvas');if(!c)return;const dpr=Math.min(devicePixelRatio||1,3);const rect=c.getBoundingClientRect();const w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));if(c.width!==w||c.height!==h){c.width=w;c.height=h}const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,rect.width,rect.height);
+ g.fillStyle='#343a2d';g.fillRect(0,0,rect.width,rect.height);g.globalAlpha=.55;g.fillStyle='#6a7054';for(let i=0;i<55;i++){const x=(i*173+now*.012)%rect.width,y=(i*97)%rect.height;g.beginPath();g.arc(x,y,1.5+(i%3),0,Math.PI*2);g.fill()}g.globalAlpha=1;
+ const wr=g.save.bind(g),old=ctx;ctx=g;
+ g.save();g.translate(rect.width*.72,rect.height*.66);g.rotate(-.18);g.fillStyle='rgba(8,10,7,.5)';g.beginPath();g.ellipse(5,25,70,28,0,0,Math.PI*2);g.fill();g.restore();
+ const wreck={x:rect.width*.72,y:rect.height*.66,team:'enemy',type:'tank',angle:.18,bodyAngle:.18,turretAngle:.18+(Math.sin(now*.0005)*.35),move:null,tracked:true,trackPhase:0,recoil:0,muzzle:0,smoke:0};drawTank(wreck);
+ for(let i=0;i<4;i++){const x=rect.width*(.62+i*.07),y=rect.height*(.72+(i%2)*.05);const soldier={x,y,team:i%2?'enemy':'player',type:'soldier',angle:Math.PI+(i%2)*.3,bodyAngle:Math.PI+(i%2)*.3,stance:'stehen',move:null,walkPhase:now*.003+i,tracked:false};drawSoldier(soldier)}
+ ctx=old;
+ // Krater, Sandsacklinie und leuchtende Rauchpinsel.
+ g.save();g.fillStyle='rgba(12,14,11,.65)';for(let i=0;i<5;i++){g.beginPath();g.ellipse(rect.width*(.48+i*.09),rect.height*(.78-i*.035),34+i*4,16+i*2,0,0,Math.PI*2);g.fill()}g.restore();
+ g.save();g.fillStyle='rgba(185,190,155,.18)';for(let i=0;i<8;i++){let x=rect.width*(.68+i*.014),y=rect.height*(.53-Math.sin(now*.001+i)*.018);g.beginPath();g.ellipse(x,y,18,10,0,0,Math.PI*2);g.fill()}g.restore();
+}
+
+function previewLoop(now){if(screens.arsenal.classList.contains('active')){if(!arsenalDrag&&activeTab==='tank')arsenalAngle+=.003;drawUnit(units[activeTab][activeUnit])}if(screens.mainMenu.classList.contains('active'))drawMenuScene(now);previewTime=now;requestAnimationFrame(previewLoop)}
+requestAnimationFrame(previewLoop);
 
 // Battle game
 const canvas=$('#game'),ctx=canvas.getContext('2d');let W,H,game=null,selected=[],camera={x:0,y:0,zoom:1},keys={},direct=false,frame=false,pointers=new Map(),dragStart=null;const directInput={x:0,y:0,fire:false,pointerId:null};let controlled=null;
@@ -149,19 +173,37 @@ function drawSoldier(u){
  u.bodyAngle=u.bodyAngle??(u.angle||0);if(u.angle!=null)u.bodyAngle+=angleDelta(u.bodyAngle,u.angle)*.16;
  const stance=u.stance||'stehen',walk=u.walkPhase||0,moving=!!u.move&&!u.tracked,team=u.team==='player';
  ctx.save();ctx.translate(u.x,u.y);ctx.rotate(u.bodyAngle);
- ctx.fillStyle='rgba(8,10,7,.42)';ctx.beginPath();ctx.ellipse(0,5,stance==='liegen'?19:11,stance==='liegen'?7:10,0,0,Math.PI*2);ctx.fill();
- if(stance==='liegen'){ctx.rotate(-.08);ctx.fillStyle=team?'#59634a':'#735143';ctx.beginPath();ctx.ellipse(-3,0,18,7,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#30362a';ctx.beginPath();ctx.arc(-16,0,5.5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#77745f';ctx.fillRect(8,-2,21,4);ctx.fillStyle='#1a1c17';ctx.fillRect(24,-3,9,5);ctx.restore();return}
- ctx.translate(0,stance==='hocken'?3:0);ctx.scale(1,stance==='hocken'?.75:1);
- const swing=moving?Math.sin(walk)*5:0;
- ctx.strokeStyle='#34372d';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-4,5);ctx.lineTo(-7+swing,17);ctx.moveTo(4,5);ctx.lineTo(7-swing,17);ctx.stroke();ctx.strokeStyle='#1f211c';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-8+swing,17);ctx.lineTo(-12+swing,20);ctx.moveTo(8-swing,17);ctx.lineTo(12-swing,20);ctx.stroke();
- ctx.fillStyle=team?'#667057':'#705342';ctx.beginPath();ctx.ellipse(0,0,8,10,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#7f8067';ctx.lineWidth=1;ctx.stroke();
- ctx.fillStyle='#4a503e';ctx.fillRect(-7,-5,14,9);ctx.strokeStyle='#25291f';ctx.strokeRect(-7,-5,14,9);
- ctx.fillStyle='#272a22';ctx.beginPath();ctx.arc(-1,-9,6,0,Math.PI*2);ctx.fill();ctx.fillStyle=team?'#777c60':'#8a6a57';ctx.beginPath();ctx.arc(-1,-10,5.2,0,Math.PI*2);ctx.fill();ctx.fillStyle='#555943';ctx.fillRect(-7,-13,12,4);
- ctx.strokeStyle=team?'#5b6250':'#684938';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-7,-2);ctx.lineTo(-12,4+Math.sin(walk)*1.2);ctx.moveTo(7,-2);ctx.lineTo(12,4-Math.sin(walk)*1.2);ctx.stroke();
- ctx.fillStyle='#292c25';ctx.fillRect(3,-2,23,4);ctx.fillStyle='#77725c';ctx.fillRect(20,-3,8,3);ctx.fillStyle='#11130f';ctx.fillRect(25,-3,9,2);
- ctx.restore();
+ ctx.fillStyle='rgba(8,10,7,.48)';ctx.beginPath();ctx.ellipse(2,9,stance==='liegen'?24:12,stance==='liegen'?8:10,0,0,Math.PI*2);ctx.fill();
+ if(stance==='liegen'){
+  ctx.rotate(-.06);ctx.fillStyle=team?'#59634a':'#735143';ctx.beginPath();ctx.ellipse(-2,0,22,7,0,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#30352b';ctx.lineWidth=7;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-11,-4);ctx.lineTo(-25,-8);ctx.moveTo(-11,4);ctx.lineTo(-25,8);ctx.moveTo(9,-3);ctx.lineTo(28,-3);ctx.stroke();
+  ctx.fillStyle=team?'#747c5c':'#89674f';ctx.beginPath();ctx.arc(-18,0,7,0,Math.PI*2);ctx.fill();ctx.fillStyle='#252920';ctx.fillRect(15,-3,19,6);ctx.fillStyle='#77725c';ctx.fillRect(29,-2,8,4);ctx.restore();return;
+ }
+ ctx.scale(1,stance==='hocken'?.72:1);const phase=moving?Math.sin(walk):0;
+ // Füße treten vorne und hinten abwechselnd aus der Silhouette hervor.
+ ctx.strokeStyle='#20241d';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-4,5);ctx.lineTo(-7+phase*6,15+Math.abs(phase)*2);ctx.moveTo(4,5);ctx.lineTo(7-phase*6,15+Math.abs(phase)*2);ctx.stroke();
+ ctx.strokeStyle='#171913';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-7+phase*6,15);ctx.lineTo(-11+phase*7,18);ctx.moveTo(7-phase*6,15);ctx.lineTo(11-phase*7,18);ctx.stroke();
+ // Schultern, taktische Weste und Rucksack: reine Draufsicht.
+ ctx.fillStyle=team?'#626b54':'#705143';ctx.beginPath();ctx.ellipse(0,-1,11,13,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#85886c';ctx.lineWidth=1;ctx.stroke();
+ ctx.fillStyle=team?'#3f4635':'#4b3a31';ctx.fillRect(-8,-7,16,14);ctx.strokeStyle='#25291f';ctx.strokeRect(-8,-7,16,14);
+ ctx.fillStyle='#4b503e';ctx.beginPath();ctx.roundRect(-10,-12,20,8,3);ctx.fill();ctx.strokeStyle='#20231d';ctx.stroke();
+ ctx.fillStyle='#34382e';ctx.fillRect(-6,-17,12,7);ctx.strokeStyle='#171912';ctx.strokeRect(-6,-17,12,7);
+ // Helm mit Tarnflecken und zentraler Schattierung.
+ ctx.fillStyle=team?'#747b5c':'#85664f';ctx.beginPath();ctx.arc(0,-10,7.2,0,Math.PI*2);ctx.fill();ctx.fillStyle='#565e45';ctx.beginPath();ctx.arc(-2,-12,4.8,Math.PI*.9,Math.PI*1.85);ctx.fill();ctx.strokeStyle='#25291f';ctx.lineWidth=1;ctx.stroke();
+ ctx.fillStyle='rgba(20,22,17,.32)';ctx.beginPath();ctx.arc(2,-7,4.5,.1,Math.PI*.95);ctx.fill();
+ // angewinkelte Arme folgen dem Lauf- und Waffenrhythmus.
+ const shoulder=phase*1.2;ctx.strokeStyle=team?'#596250':'#684938';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-8,-4);ctx.lineTo(-12,4+shoulder);ctx.moveTo(8,-4);ctx.lineTo(12,4-shoulder);ctx.stroke();
+ ctx.fillStyle='#30332a';ctx.beginPath();ctx.ellipse(-11,5,3,2,phase*.2,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(11,5,3,2,-phase*.2,0,Math.PI*2);ctx.fill();
+ // Waffe zeigt nach vorn (oben in Blickrichtung).
+ ctx.rotate(-phase*.018);ctx.fillStyle='#1a1c17';ctx.fillRect(-3,-26,6,20);ctx.fillStyle='#77745f';ctx.fillRect(-2,-38,4,15);ctx.fillStyle='#11130f';ctx.fillRect(-1,-43,2,8);ctx.restore();
 }
 
+function drawTankTo(g,u){
+ const old=ctx;ctx=g;drawTank(u);ctx=old;
+}
+function drawSoldierTo(g,u){
+ const old=ctx;ctx=g;drawSoldier(u);ctx=old;
+}
 function drawDetailedUnit(u){
  if(u.type==='tank')drawTank(u); else drawSoldier(u);
 }
