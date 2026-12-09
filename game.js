@@ -27,10 +27,47 @@ renderUnits();
 
 // Battle game
 const canvas=$('#game'),ctx=canvas.getContext('2d');let W,H,game=null,selected=[],camera={x:0,y:0,zoom:1},keys={},direct=false,frame=false,pointers=new Map(),dragStart=null;
-function resize(){W=canvas.width=innerWidth*devicePixelRatio;H=canvas.height=innerHeight*devicePixelRatio;canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px'}addEventListener('resize',resize);resize();
+function resize(){W=Math.max(1,innerWidth*devicePixelRatio);H=Math.max(1,innerHeight*devicePixelRatio);canvas.width=W;canvas.height=H;canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';canvas.style.display=game?'block':canvas.style.display}addEventListener('resize',resize);resize();
 const world={w:2400,h:1600};
-function makeWorld(){camera={x:850,y:680,zoom:1};selected=[];let units=[];const add=(x,y,team,type)=>units.push({x,y,team,type,hp:type==='tank'?760:100,ammo:type==='tank'?68:180,angle:-.3,target:null,move:null,stance:'stehen',tracked:false});for(let i=0;i<6;i++)add(700+i*55,900+(i%2)*35,'player','soldier');add(620,950,'player','tank');for(let i=0;i<5;i++)add(1450+i*55,500+(i%2)*45,'enemy','soldier');add(1580,430,'enemy','tank');let covers=[{x:880,y:760,w:180,h:42,hp:200,type:'wall'},{x:1120,y:620,w:50,h:180,hp:170,type:'wall'},{x:1320,y:930,w:220,h:45,hp:180,type:'bags'},{x:1020,y:1050,w:80,h:80,hp:300,type:'wreck'}];return {units,covers,particles:[],points:1400}}
-function startBattle(){Object.values(screens).forEach(s=>s.classList.remove('active'));canvas.style.display='block';$('#battleHUD').classList.remove('hidden');$('#resumeBtn').classList.remove('hidden');game=makeWorld();selected=[game.units[0],game.units[1]]}
+function makeWorld(){
+  camera={x:1200,y:800,zoom:1};selected=[];
+  let units=[];
+  const add=(x,y,team,type,angle=-.3)=>units.push({x,y,team,type,hp:type==='tank'?760:100,ammo:type==='tank'?68:180,angle,target:null,move:null,stance:'stehen',tracked:false});
+
+  // Visible starting force centered around the camera.
+  add(1120,800,'player','soldier',0);
+  add(1260,820,'player','tank',0);
+
+  // Enemy units are close enough to see and engage immediately.
+  add(1480,760,'enemy','soldier',Math.PI);
+  add(1560,860,'enemy','soldier',Math.PI);
+  add(1640,790,'enemy','tank',Math.PI);
+
+  let covers=[
+    {x:1380,y:670,w:220,h:46,hp:240,type:'wall'},
+    {x:1320,y:930,w:210,h:44,hp:180,type:'bags'},
+    {x:1180,y:620,w:48,h:180,hp:170,type:'wall'},
+    {x:1020,y:1000,w:95,h:85,hp:300,type:'wreck'},
+    {x:1500,y:1020,w:180,h:48,hp:200,type:'bags'}
+  ];
+  return {units,covers,particles:[],points:1400};
+}
+let loopRunning=false;
+function startBattle(){
+  Object.values(screens).forEach(s=>{s.classList.remove('active');s.style.display='none'});
+  $('#mainMenu').style.display='none';
+  canvas.style.display='block';
+  resize();
+  $('#battleHUD').classList.remove('hidden');
+  $('#resumeBtn').classList.remove('hidden');
+  game=makeWorld();
+  selected=[game.units[0],game.units[1]];
+  camera.x=(game.units[0].x+game.units[1].x)/2;
+  camera.y=(game.units[0].y+game.units[1].y)/2;
+  camera.zoom=1;
+  $('#selectionHint').textContent='Einheit ausgewählt — Karte antippen zum Bewegen';
+  if(!loopRunning){loopRunning=true;requestAnimationFrame(loop)}
+}
 $('#startMission').onclick=startBattle;
 $('#resumeBtn').onclick=startBattle;
 $('#pauseBtn').onclick=()=>{canvas.style.display='none';$('#battleHUD').classList.add('hidden');show('mainMenu')};
@@ -55,5 +92,5 @@ $('#medkitBtn').onclick=()=>selected.forEach(u=>u.hp=Math.min(u.type==='tank'?76
 $('#directBtn').onclick=()=>{direct=!direct;$('#battleHUD').classList.toggle('direct',direct)};$('#leaveDirect').onclick=()=>{direct=false;$('#battleHUD').classList.remove('direct')};
 $('#frameBtn').onclick=()=>{frame=!frame};
 $('#fireBtn').onpointerdown=()=>{if(!selected.length||!game)return;let u=selected[0],e=game.units.find(v=>v.team==='enemy'&&v.hp>0&&los(u,v));if(e)e.hp-=u.type==='tank'?120:25};
-$$('.reinforce').forEach(b=>b.onclick=()=>{if(!game||b.classList.contains('cooling'))return;let cost={soldier:240,tank:900,jeep:520}[b.dataset.type];if(game.points<cost)return;game.points-=cost;b.classList.add('cooling');setTimeout(()=>b.classList.remove('cooling'),8000);$('#points').textContent=game.points;let type=b.dataset.type==='tank'?'tank':'soldier';let x=500+(Math.random()*80),y=870+(Math.random()*80);game.units.push({x,y,team:'player',type,hp:type==='tank'?760:100,ammo:type==='tank'?68:180,angle:0,stance:'stehen',tracked:false})});
+$$('.reinforce').forEach(b=>b.onclick=()=>{if(!game||b.classList.contains('cooling'))return;let cost={soldier:240,tank:900,jeep:520}[b.dataset.type];if(game.points<cost)return;game.points-=cost;b.classList.add('cooling');setTimeout(()=>b.classList.remove('cooling'),8000);$('#points').textContent=game.points;let type=b.dataset.type==='tank'?'tank':'soldier';let visibleTopLeft=screenToWorld(30,innerHeight*.5);let x=Math.max(40,visibleTopLeft.x+(Math.random()*50));let y=visibleTopLeft.y+(Math.random()*100-50);game.units.push({x,y,team:'player',type,hp:type==='tank'?760:100,ammo:type==='tank'?68:180,angle:0,target:null,move:{x:camera.x,y:camera.y},stance:'stehen',tracked:false})});
 $('#volume').oninput=e=>document.body.style.filter=`brightness(${0.75+e.target.value/400})`; 
