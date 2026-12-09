@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>IRON FRONT // Tactical Operations</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="game">
+  <canvas id="canvas"></canvas>
+  <header id="topbar">
+    <div class="brand"><span class="mark">◆</span><span>IRON FRONT</span><small>TACTICAL COMMAND</small></div>
+    <div class="mission"><span id="missionName">OPERATION: DUST ROAD</span><b id="clock">06:42</b></div>
+    <div class="resources"><div><i class="supply"></i><span>SUPPLY</span><b id="supply">640</b></div><div><i class="fuel"></i><span>FUEL</span><b id="fuel">320</b></div></div>
+  </header>
+  <aside id="leftPanel">
+    <div class="panelTitle">FIELD COMMAND <span id="statusDot">● LIVE</span></div>
+    <div class="objectives">
+      <h3>OBJECTIVES</h3>
+      <p id="obj1"><b>01</b> Secure the relay station <em>0/1</em></p>
+      <p id="obj2"><b>02</b> Eliminate hostile armor <em>0/1</em></p>
+      <p id="obj3"><b>03</b> Hold until extraction <em>0:45</em></p>
+    </div>
+    <div class="squads"><h3>SQUADS</h3><div id="squadList"></div></div>
+  </aside>
+  <aside id="rightPanel">
+    <div class="panelTitle">HQ ORDERS</div>
+    <div id="selectionInfo">
+      <div class="emptySelection">NO UNIT SELECTED</div>
+    </div>
+    <div class="buildLabel">TRAIN & DEPLOY</div>
+    <div class="buildGrid">
+      <button class="build" data-unit="rifle"><span class="unitIcon rifleIcon"></span><b>RIFLE TEAM</b><small><i class="supply"></i>80 <i class="fuel"></i>10</small></button>
+      <button class="build" data-unit="engineer"><span class="unitIcon engineerIcon"></span><b>ENGINEER</b><small><i class="supply"></i>110 <i class="fuel"></i>10</small></button>
+      <button class="build" data-unit="mg"><span class="unitIcon mgIcon"></span><b>M.G. TEAM</b><small><i class="supply"></i>140 <i class="fuel"></i>20</small></button>
+      <button class="build" data-unit="tank"><span class="unitIcon tankIcon"></span><b>LIGHT TANK</b><small><i class="supply"></i>300 <i class="fuel"></i>80</small></button>
+    </div>
+  </aside>
+  <footer id="bottom">
+    <div class="speed"><span>GAME SPEED</span><button class="speedBtn active" data-speed="1">1×</button><button class="speedBtn" data-speed="2">2×</button><button class="speedBtn" data-speed="0">Ⅱ</button></div>
+    <div id="orders">Select units to issue orders</div>
+    <div class="minimapWrap"><canvas id="minimap" width="240" height="120"></canvas><span>NORTH</span></div>
+  </footer>
+  <div id="toast"></div>
+  <div id="startScreen"><div class="startCard"><div class="eyebrow">FIELD OPERATION 03</div><h1>DUST ROAD</h1><p>Enemy armor has crossed the eastern ridge. Secure the relay, destroy the tank column, and hold the road for extraction.</p><button id="startBtn">BEGIN OPERATION</button></div></div>
+  <div id="endScreen" class="hidden"><div class="startCard"><div class="eyebrow">OPERATION REPORT</div><h1 id="endTitle">MISSION COMPLETE</h1><p id="endText"></p><button id="restartBtn">NEW OPERATION</button></div></div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
