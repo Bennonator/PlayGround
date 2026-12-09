@@ -52,3 +52,19 @@
   .speed{height:41px;padding:4px 7px}
   .speedBtn{height:30px}
 }
+
+/* Pixel-art presentation: render the battlefield at low resolution, then upscale sharply. */
+body{font-family:"Courier New",monospace;color:#d4d7b7}
+#canvas,#minimap{image-rendering:pixelated;image-rendering:crisp-edges}
+#topbar{background:#20261b;border-bottom:3px solid #6c704c;box-shadow:0 3px 0 #11140e}
+#leftPanel,#rightPanel{background:#1b2118;border-color:#62684a;border-radius:0}
+#bottom{background:#1a2017;border-top:2px solid #666b4c}
+.panelTitle,.objectives,.squads,.buildLabel{border-color:#51583e}
+.build,.speedBtn,.actionButtons button{border-radius:0;box-shadow:2px 2px 0 #10130d;font-family:"Courier New",monospace}
+.build{background:#293020;border-color:#656d4c;color:#e0e2c2}
+.build:active,.speedBtn:active,.actionButtons button:active{transform:translate(1px,1px);box-shadow:1px 1px 0 #10130d}
+.selectionCard,.actionButtons button{background:#252b20}
+#toast,.startCard{border-radius:0;box-shadow:4px 4px 0 #0c0e0a}
+.startCard button{border-radius:0;box-shadow:3px 3px 0 #0c0e0a;font-family:"Courier New",monospace}
+.squadIcon{border-radius:0}
+
