@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#080b0d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>ASCHENFRONT — Taktisches Kampf-RTS</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23080b0d'/%3E%3Cpath d='M10 52 28 12h8L54 52h-9l-4-10H23l-4 10zm16-18h8l-4-11z' fill='%23ff9b4a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="gameCanvas" aria-label="Taktische Karte"></canvas>
+  <div class="screen-fx" aria-hidden="true"></div>
+
+  <!-- START / BRIEFING -->
+  <section id="startScreen" class="screen start-screen">
+    <div class="start-top">
+      <div class="brand-mark"><span></span><span></span><span></span></div>
+      <div class="brand-copy">
+        <b>JOINT TACTICAL COMMAND</b>
+        <small>FORWARD OPERATIONS GROUP // 7</small>
+      </div>
+      <div class="start-status"><i></i> LIVE-FEED // SEKTOR 7</div>
+    </div>
+
+    <div class="start-main">
+      <div class="start-kicker">TAKTISCHE KAMPF-SIMULATION</div>
+      <h1>ASCHEN<span>FRONT</span></h1>
+      <div class="start-rule"><span></span><b>OPERATION</b><span></span></div>
+      <p class="start-sub">Die Stadt ist gefallen. Halte die Linie, fordere Verstärkung an und brich den feindlichen Befehlsknoten.</p>
+
+      <div class="start-briefing">
+        <div class="briefing-item">
+          <span class="bi-num">01</span>
+          <div><b>VORRÜCKEN</b><small>Sichere die Sektoren A, B und C stromaufwärts.</small></div>
+        </div>
+        <div class="briefing-item">
+          <span class="bi-num">02</span>
+          <div><b>VERSTÄRKEN</b><small>Setze Kommandopunkte für Truppen am unteren Rand ein.</small></div>
+        </div>
+        <div class="briefing-item danger">
+          <span class="bi-num">03</span>
+          <div><b>ZERSTÖREN</b><small>Zerschlage das feindliche HQ im Nordosten.</small></div>
+        </div>
+      </div>
+
+      <button id="startBtn" class="start-btn" type="button">
+        <span class="btn-glitch"></span>
+        <span class="btn-label">EINSATZ STARTEN</span>
+        <span class="btn-sub">TOUCH BEREIT &nbsp;·&nbsp; KOPFHÖRER EMPFOHLEN</span>
+      </button>
+
+      <div class="start-controls">
+        <div><i class="ico ico-drag"></i><b>1 FINGER</b><span>Kamera</span></div>
+        <div><i class="ico ico-pinch"></i><b>2 FINGER</b><span>Zoom</span></div>
+        <div><i class="ico ico-tap"></i><b>TIPPEN</b><span>Wählen / Bewegen</span></div>
+        <div><i class="ico ico-stick"></i><b>DIRECT CONTROL</b><span>Joystick + Feuer</span></div>
+      </div>
+    </div>
+
+    <div class="start-foot">
+      <span>LAGE: KRITISCH</span><span class="blink">●</span><span>VERBINDUNG: STABIL</span>
+      <span class="start-version">BUILD 0.7 // ASCHENFRONT</span>
+    </div>
+  </section>
+
+  <!-- IN-GAME HUD -->
+  <div id="hud" class="hud is-hidden">
+    <header id="topBar" class="top-bar">
+      <div class="mission-block">
+        <div class="mission-eyebrow"><span class="pulse-dot"></span> OPERATION ASCHENFRONT</div>
+        <div class="mission-objective" id="missionObjective">FEINDLICHES HQ ZERSTÖREN</div>
+        <div class="sector-row" id="sectorRow">
+          <div class="sector-chip" data-sector="A"><b>A</b><span>NEUTRAL</span></div>
+          <div class="sector-chip" data-sector="B"><b>B</b><span>NEUTRAL</span></div>
+          <div class="sector-chip" data-sector="C"><b>C</b><span>NEUTRAL</span></div>
+        </div>
+      </div>
+      <div class="top-center">
+        <div class="threat-line"><span id="threatLabel">FEINDAUFKLÄRUNG</span><i></i><span id="waveTimer">--:--</span></div>
+        <div class="commander-line"><span id="rankLabel">KOMMANDO // EINHEIT 7</span><b id="gameClock">00:00</b></div>
+      </div>
+      <div class="top-right">
+        <div id="minimapFrame" class="minimap-frame">
+          <div class="minimap-label"><span>TAKTIKKARTE</span><i id="minimapPing"></i></div>
+          <canvas id="minimap" width="304" height="202"></canvas>
+          <div class="minimap-corner tl"></div><div class="minimap-corner br"></div>
+        </div>
+        <button id="helpBtn" class="icon-btn" type="button" aria-label="Hilfe">?</button>
+        <button id="pauseBtn" class="icon-btn" type="button" aria-label="Pause"><span class="pause-glyph"></span></button>
+        <button id="soundBtn" class="icon-btn" type="button" aria-label="Ton"><span class="sound-glyph"></span></button>
+      </div>
+    </header>
+
+    <div id="alertFeed" class="alert-feed" aria-live="polite"></div>
+
+    <div id="selectedPanel" class="selected-panel is-hidden">
+      <div class="sel-top">
+        <div id="selIcon" class="sel-icon"></div>
+        <div class="sel-id">
+          <span id="selClass">INFANTERIE</span>
+          <b id="selName">SCHÜTZENTRUPP</b>
+        </div>
+        <div id="selCount" class="sel-count">4</div>
+      </div>
+      <div class="hp-track"><i id="selHpBar"></i><span id="selHpText">200 / 200</span></div>
+      <div class="sel-stats" id="selStats"></div>
+      <div class="sel-status" id="selStatus"><span class="status-chip">BEREIT</span></div>
+    </div>
+
+    <div id="rightRail" class="right-rail">
+      <button id="stanceBtn" class="ability-btn" type="button" aria-label="Haltung wechseln">
+        <span class="ability-ring"></span><span class="ability-icon stance-icon"></span>
+        <span class="ability-text">HALTUNG<small id="stanceLabel">STEHEN</small></span>
+      </button>
+      <button id="grenadeBtn" class="ability-btn" type="button" aria-label="Granate werfen">
+        <span class="ability-ring"></span><span class="ability-icon grenade-icon"></span>
+        <span class="ability-text">GRANATE<small id="grenadeLabel">BEREIT</small></span>
+      </button>
+      <button id="medkitBtn" class="ability-btn" type="button" aria-label="Verbandkasten">
+        <span class="ability-ring"></span><span class="ability-icon medkit-icon"></span>
+        <span class="ability-text">MEDKIT<small id="medkitLabel">BEREIT</small></span>
+      </button>
+      <button id="directBtn" class="direct-btn" type="button" aria-label="Direct Control">
+        <span class="dc-pulse"></span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v4M12 18v4M2 12h4M18 12h4M7 7l3 3M17 17l-3-3M17 7l-3 3M7 17l3-3"/><circle cx="12" cy="12" r="5.2"/><circle cx="12" cy="12" r="1.4"/></svg>
+        <span>DIRECT<br>CONTROL</span>
+      </button>
+    </div>
+
+    <div id="targetHint" class="target-hint is-hidden"><b>ZIEL WÄHLEN</b><span>Karte antippen · Abbruch: nochmal tippen</span></div>
+
+    <div id="bottomBar" class="bottom-bar">
+      <div class="resource-block">
+        <div class="res-label"><span>KOMMANDOPUNKTE</span><i id="resRate">+6,0/s</i></div>
+        <div class="res-value"><b id="cpValue">280</b><span>CP</span></div>
+        <div class="res-track"><i id="cpFill"></i><em></em><em></em><em></em></div>
+        <div class="hq-line"><span>EIGENES HQ</span><div class="mini-hp"><i id="ownHqBar"></i></div><b id="ownHqPct">100%</b></div>
+      </div>
+      <div class="reinforce-wrap">
+        <div class="reinforce-head">
+          <span>VERSTÄRKUNG</span><i></i><small>ANTIPPEN ZUM ANFORDERN</small>
+        </div>
+        <div id="reinforcementBar" class="reinforcement-bar"></div>
+      </div>
+      <div class="objective-block">
+        <span>FEINDLICHES HQ</span>
+        <div class="hq-objective">
+          <b id="enemyHqPct">100%</b>
+          <div class="hq-track"><i id="enemyHqBar"></i></div>
+        </div>
+        <small id="sectorBonus">SEKTOR-BONUS +0,0 CP/s</small>
+      </div>
+    </div>
+
+    <!-- DIRECT CONTROL OVERLAY -->
+    <div id="directLayers" class="direct-layers is-hidden">
+      <div id="joystickZone" class="joystick-zone">
+        <div class="joy-label">BEWEGEN</div>
+        <div class="joy-ring ring-1"></div>
+        <div class="joy-ring ring-2"></div>
+        <div class="joy-knob" id="joyKnob"><i></i></div>
+        <div class="joy-dir n">W</div><div class="joy-dir s">S</div><div class="joy-dir w">A</div><div class="joy-dir e">D</div>
+      </div>
+      <div id="fireZone" class="fire-zone">
+        <div class="fire-ring"></div>
+        <button id="fireBtn" class="fire-btn" type="button">
+          <span class="fire-inner"></span>
+          <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="13"/><circle cx="24" cy="24" r="2.4"/><path d="M24 3v13M24 32v13M3 24h13M32 24h13"/></svg>
+          <b>FEUER</b>
+        </button>
+        <div class="fire-hint">HALTEN ZUM SCHIESSEN</div>
+      </div>
+      <div class="dc-exit-hint">DIRECT CONTROL AKTIV · EXIT ÜBER RECHTEN BUTTON</div>
+    </div>
+
+    <div id="reticle" class="reticle is-hidden"><span></span><b></b></div>
+  </div>
+
+  <!-- PAUSE -->
+  <section id="pauseOverlay" class="screen modal-screen is-hidden">
+    <div class="modal-card pause-card">
+      <div class="modal-kicker">EINSATZ ANGEHALTEN</div>
+      <h2>PAUSE</h2>
+      <p>Die Verbindung zum Feld bleibt bestehen.</p>
+      <button id="resumeBtn" class="wide-btn" type="button"><span>WEITERKÄMPFEN</span></button>
+      <button id="restartBtn" class="wide-btn ghost" type="button"><span>EINSATZ NEU STARTEN</span></button>
+      <div class="modal-controls">
+        <span><i>1F</i> Kamera ziehen</span><span><i>2F</i> Pinch-Zoom</span><span><i>TIPP</i> Auswählen / Bewegen</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- HELP -->
+  <section id="helpOverlay" class="screen modal-screen is-hidden">
+    <div class="modal-card help-card">
+      <button id="helpClose" class="close-x" type="button" aria-label="Schließen">×</button>
+      <div class="modal-kicker">FELDHANDBUCH // KURZREFERENZ</div>
+      <h2>TAKTISCHE STEUERUNG</h2>
+      <div class="help-grid">
+        <div><b>KAMERA</b><span>Mit einem Finger über die Karte ziehen. Zwei Finger zum Zoomen.</span></div>
+        <div><b>BEFEHLE</b><span>Eigene Einheit antippen, dann Karte antippen. Feind antippen = Angriff.</span></div>
+        <div><b>DECKUNG</b><span>Einheiten suchen automatisch Schutz hinter Sandsäcken, Barrieren und Wracks.</span></div>
+        <div><b>SICHT</b><span>Feinde erscheinen nur in Sichtlinie. Gebäude und Wracks blockieren Sicht.</span></div>
+        <div><b>PANZER</b><span>Front stark, Seite schwach, Heck verwundbar. Treffer können die Kette lähmen.</span></div>
+        <div><b>DIRECT CONTROL</b><span>Joystick links bewegt, Feuer rechts zielt auf das nächste sichtbare Ziel.</span></div>
+        <div><b>HALTUNG</b><span>Stehen, Hocken, Liegen: mehr Deckung, weniger Tempo und Präzision.</span></div>
+        <div><b>GRANATE</b><span>Zerstört Deckung. Erst Button, dann Zielpunkt auf der Karte antippen.</span></div>
+      </div>
+      <button id="helpOk" class="wide-btn" type="button"><span>VERSTANDEN</span></button>
+    </div>
+  </section>
+
+  <!-- END -->
+  <section id="endOverlay" class="screen modal-screen is-hidden">
+    <div class="modal-card end-card">
+      <div id="endKicker" class="modal-kicker">EINSATZ BEENDET</div>
+      <h2 id="endTitle">SIEG</h2>
+      <p id="endText">Der feindliche Befehlsknoten ist zerstört.</p>
+      <div id="endStats" class="end-stats"></div>
+      <button id="againBtn" class="wide-btn" type="button"><span>NEUER EINSATZ</span></button>
+    </div>
+  </section>
+
+  <section id="rotateOverlay" class="rotate-overlay">
+    <div class="rotate-inner">
+      <div class="device-icon"><span></span></div>
+      <div class="rotate-kicker">TAKTISCHE ANSICHT</div>
+      <h2>GERÄT DREHEN</h2>
+      <p>ASCHENFRONT ist für den Querformat-Einsatz optimiert.</p>
+      <div class="rotate-hint"><i></i> QUERFORMAT EMPFOHLEN</div>
+    </div>
+  </section>
+</div>
+<script src="js/data.js"></script>
+<script src="js/worldart.js"></script>
+<script src="js/render.js"></script>
+<script src="js/units.js"></script>
+<script src="js/core.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
