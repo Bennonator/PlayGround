@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
+<title>IRON DISTRICT // Taktisches Gefecht</title>
+<link rel="stylesheet" href="styles.css"/></head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+  <div id="grain"></div>
+  <section id="mainMenu" class="screen active">
+    <div class="menuBg"><div class="smoke s1"></div><div class="smoke s2"></div><div class="wreck"><i></i><b></b></div><div class="embers"></div></div>
+    <header class="brand"><div class="insignia">⟁</div><div><small>FRONT COMMAND</small><h1>IRON DISTRICT</h1></div></header>
+    <nav class="mainNav">
+      <button class="menuButton primary" data-screen="missions"><span>01</span><strong>EINSATZ STARTEN</strong><small>Operation auswählen</small></button>
+      <button class="menuButton" data-screen="arsenal"><span>02</span><strong>ARSENAL</strong><small>Einheitenlexikon</small></button>
+      <button class="menuButton" data-screen="settings"><span>03</span><strong>EINSTELLUNGEN</strong><small>Anzeige & Steuerung</small></button>
+      <button id="resumeBtn" class="menuButton hidden"><span>↩</span><strong>ZURÜCK ZUM GEFECHT</strong></button>
+    </nav>
+    <div class="build">EASTERN THEATER // F-17</div>
+  </section>
+
+  <section id="missions" class="screen panelScreen">
+    <header class="topbar"><button class="back">← ZURÜCK</button><div><small>OPERATIONSZENTRALE</small><h2>EINSATZAUSWAHL</h2></div></header>
+    <div class="missionLayout">
+      <div class="tacticalMap" id="tacticalMap">
+        <svg viewBox="0 0 700 500" aria-label="Karte">
+          <path class="road" d="M-20 430 C150 360 160 210 330 260 S520 390 730 120"/><path class="road thin" d="M120 -20 C150 100 100 250 220 520"/><path class="river" d="M560 -20 C510 130 650 260 580 520"/><g class="blocks"><path d="M220 300h90v55h-90zM320 300h75v85h-75zM410 80h110v70H410zM70 130h120v90H70z"/></g>
+        </svg>
+        <button class="missionMarker active" data-mission="0" style="left:31%;top:51%"><i></i><span>01<br><b>VORSTOSS</b></span></button>
+        <button class="missionMarker" data-mission="1" style="left:67%;top:33%"><i></i><span>02<br><b>KREUZUNG</b></span></button>
+        <button class="missionMarker" data-mission="2" style="left:76%;top:68%"><i></i><span>03<br><b>VERTEIDIGUNG</b></span></button>
+      </div>
+      <aside class="briefing"><small>GEHEIM // SEKTOR 7</small><h3 id="missionTitle">Vorstoß in die Ruinen</h3><div class="rule"></div><dl><dt>SCHWIERIGKEIT</dt><dd id="difficulty">SCHWER</dd><dt>STARTRESSOURCEN</dt><dd id="resources">1 400</dd><dt>GEGNER</dt><dd id="enemy">MECHANISIERTE KOMPANIE</dd></dl><p id="missionText">Durchbrecht die Sperrzone und sichert den westlichen Stadtrand. Feindliche Panzer werden in den Ruinen gemeldet.</p><button id="startMission" class="begin">EINSATZ BEGINNEN <b>→</b></button></aside>
+    </div>
+  </section>
+
+  <section id="arsenal" class="screen panelScreen">
+    <header class="topbar"><button class="back">← ZURÜCK</button><div><small>TECHNISCHES ARSENAL</small><h2>EINHEITENLEXIKON</h2></div></header>
+    <div class="tabs"><button class="tab active" data-tab="inf">INFANTERIE</button><button class="tab" data-tab="tank">PANZER</button><button class="tab" data-tab="vehicle">FAHRZEUGE</button></div>
+    <div class="arsenalLayout">
+      <div class="unitList" id="unitList"></div>
+      <div class="unitView"><div class="scanlines"></div><canvas id="unitCanvas" width="520" height="420"></canvas><div id="armorZones"><span>HECK</span><span>SEITE</span><span>FRONT</span></div></div>
+      <aside class="stats" id="stats"></aside>
+    </div>
+  </section>
+
+  <section id="settings" class="screen panelScreen"><header class="topbar"><button class="back">← ZURÜCK</button><div><small>SYSTEM</small><h2>EINSTELLUNGEN</h2></div></header><div class="settingsBox"><label>Masterlautstärke <input id="volume" type="range" min="0" max="100" value="65"></label><label>Bildschirm-Überblendung <input type="checkbox" checked></label><label>Touch-Haptik <input type="checkbox" checked></label></div></section>
+
+  <section id="battleHUD" class="hidden">
+    <div class="battleTop"><div class="sector"><small>SEKTOR</small><b id="sectorName">RUINENFELD</b></div><div class="objective"><small>AUFTRAG</small><b id="objectiveText">Feindliche Einheiten ausschalten</b></div><button id="pauseBtn">Ⅱ</button></div>
+    <div id="selectionHint"></div>
+    <div class="stanceControls"><button id="stanceBtn" data-standing="1">♙<small>STEHEN</small></button><button id="grenadeBtn">●<small>GRANATE</small></button><button id="medkitBtn">✚<small>VERBAND</small></button></div>
+    <button id="directBtn">DIRECT<br>CONTROL</button><div id="directControls"><div id="joystick"><i></i></div><button id="fireBtn">FEUER</button><button id="leaveDirect">VERLASSEN</button></div>
+    <div id="formation" class="hidden"><button id="frameBtn">▭<small>RAHMEN</small></button></div>
+    <div class="reinforcementBar"><button class="reinforce" data-type="soldier"><span>⊙</span><b>INFANTERIE</b><small>240</small><i class="cooldown"></i></button><button class="reinforce" data-type="tank"><span>▰</span><b>PANZER</b><small>900</small><i class="cooldown"></i></button><button class="reinforce" data-type="jeep"><span>▱</span><b>FAHRZEUG</b><small>520</small><i class="cooldown"></i></button><div class="resourcesBar">FÜHRUNGSPUNKTE <b id="points">1400</b></div></div>
+  </section>
+</div>
+<script src="game.js"></script>
+</body></html>
